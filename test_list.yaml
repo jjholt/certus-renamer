@@ -1,0 +1,11 @@
+- name: tibia lateral
+  specimen: SN06
+  digitisation: true
+  side: right
+- name: tibia medial
+  digitisation: true
+- name: Anterior
+  state: Native
+- name: Posterior
+- name: anterior
+  specimen: SN08
