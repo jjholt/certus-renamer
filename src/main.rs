@@ -61,7 +61,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let _ = mkdirs(&populated)?;
 
-    let mut paths = find_csv_files("**/*.csv")?;
+    let mut paths: Vec<PathBuf> = find_csv_files("**/*.csv")?
+        .into_iter()
+        .filter(|f| !f.to_string_lossy().contains("3d.csv")).collect();
+    println!("{:#?}", paths);
     paths.sort();
 
     let _ = paths.iter().zip(populated).try_for_each(|(origin, flag)| {
