@@ -79,4 +79,4 @@ If performing multiple digitisations per specimen, give the specimens different 
   state: ACLR
   side: right
 ```
-The optical tracking code will then ignores this `_2` and treat both as the same specimen.
+This will create a different specimen folder for each digitisation, which is ideal. The optical tracking code is able to ignores the `_2` and treat both as the same specimen.
