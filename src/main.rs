@@ -3,7 +3,6 @@ use std::env;
 use std::fs;
 use std::fs::create_dir_all;
 use std::fs::read_to_string;
-use std::path::Path;
 use std::path::PathBuf;
 
 use glob::glob;
@@ -27,7 +26,9 @@ impl<'a> Flags<'a> {
         let parent = specimen.to_string() + "_" + side;
 
         if self.digitisation {
-            PathBuf::from(parent.clone()).join("digitisation").join(self.name)
+            PathBuf::from(parent.clone())
+                .join("digitisation")
+                .join(self.name)
         } else {
             let state = self.state.unwrap();
             PathBuf::from(parent.clone()).join(state).join(self.name)
@@ -38,7 +39,21 @@ impl<'a> Flags<'a> {
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = env::args();
     args.next(); // name
-    let filename = args.next().ok_or("missing file name")?;
+    let filename = if let Some(path) = args.next(){
+        path
+    } else {
+        let mut files = fs::read_dir(".")?
+            .map(|res| res.map(|e| e.path()))
+            .filter_map(Result::ok)
+            .filter(|f| {
+                matches!( f.extension().and_then(|s| s.to_str()), Some("yml" | "yaml"))
+            });
+        let file = files.next().ok_or("Could not find a yaml file for the test list")?;
+        if files.next().is_some() {
+            return Err("Unable to automatically determine the test list. Specify the path".into());
+        }
+        file.to_string_lossy().to_string()
+    };
     let file = read_to_string(filename)?;
     let yml: Vec<Flags> = serde_yaml::from_str(&file)?;
 
@@ -46,16 +61,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let _ = mkdirs(&populated)?;
 
-    let paths = find_csv_files("**/*.csv")?;
-    let _ = paths
-        .iter()
-        .zip(populated)
-        .try_for_each(|(origin, flag)| {
-            let mut destination = flag.to_path();
-            destination.set_extension("csv");
-            let _ = fs::copy(origin, &destination);
-            Ok::<(), Box<dyn std::error::Error>>(())
-        });
+    let mut paths = find_csv_files("**/*.csv")?;
+    paths.sort();
+
+    let _ = paths.iter().zip(populated).try_for_each(|(origin, flag)| {
+        let mut destination = flag.to_path();
+        destination.set_extension("csv");
+        let _ = fs::copy(origin, &destination);
+        Ok::<(), Box<dyn std::error::Error>>(())
+    });
 
     println!("Finished copying all files");
     Ok(())
